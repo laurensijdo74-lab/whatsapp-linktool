@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#075e54" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>WhatsApp Linktool</title>
+  <style>
+    :root {
+      --green: #075e54;
+      --green-2: #128c7e;
+      --lime: #25d366;
+      --ink: #17333a;
+      --muted: #64777b;
+      --line: #dce8e7;
+      --panel: #ffffff;
+      --bg: #f2f7f6;
+      --danger: #b42318;
+      --shadow: 0 12px 30px rgba(13, 69, 65, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: radial-gradient(circle at 85% -10%, #d7f4e3 0, transparent 35%), var(--bg);
+      font: 16px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .wrap { max-width: 860px; margin: auto; padding: 22px 16px 48px; }
+    header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 48px; height: 48px; display: grid; place-items: center; flex: 0 0 48px;
+      border-radius: 15px; color: white; background: var(--green); font-size: 25px;
+      box-shadow: 0 8px 18px rgba(7, 94, 84, .20);
+    }
+    h1 { margin: 0; font-size: clamp(24px, 5vw, 34px); letter-spacing: -.5px; }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 4px 0; }
+    .sub { color: var(--muted); }
+    .panel {
+      background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 20px;
+      padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+    }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; color: #355257; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%; border: 1px solid #cbdcda; border-radius: 11px; background: #fff;
+      color: var(--ink); font: inherit; padding: 11px 12px; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--green-2); box-shadow: 0 0 0 3px rgba(18,140,126,.13); }
+    textarea { min-height: 78px; resize: vertical; }
+    .hint { margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
+    button {
+      border: 0; border-radius: 11px; padding: 11px 15px; cursor: pointer; font: inherit; font-weight: 750;
+      background: #e8f1f0; color: var(--green); transition: transform .12s, filter .12s;
+    }
+    button:hover { filter: brightness(.97); } button:active { transform: translateY(1px); }
+    .primary { color: #fff; background: var(--green); }
+    .whatsapp { color: #073d24; background: var(--lime); }
+    .secondary { background: #f3f6f6; color: #4a6064; }
+    .danger { color: var(--danger); background: #fff0ef; }
+    .tools { display: grid; gap: 12px; }
+    .tool {
+      border: 1px solid var(--line); border-radius: 16px; padding: 15px;
+      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+      background: linear-gradient(135deg, #fff 0%, #fbfefd 100%);
+    }
+    .tool h3 { margin: 0 0 3px; font-size: 18px; }
+    .tool-url { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .tool-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+    .tool-actions button { padding: 9px 11px; font-size: 14px; }
+    .empty { color: var(--muted); text-align: center; padding: 16px; border: 1px dashed #cbdcda; border-radius: 14px; }
+    .status { min-height: 24px; color: var(--green); font-size: 14px; font-weight: 650; }
+    .status.error { color: var(--danger); }
+    .tiny { font-size: 12px; color: var(--muted); }
+    .notice { background: #effaf4; border: 1px solid #ccebd8; border-radius: 12px; padding: 11px 12px; color: #20573b; font-size: 13px; }
+    .footer { color: var(--muted); font-size: 12px; text-align:center; margin-top: 18px; }
+    @media (max-width: 650px) {
+      .wrap { padding: 16px 11px 32px; }
+      header { align-items: center; }
+      .logo { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; }
+      .grid { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+      .tool { grid-template-columns: 1fr; }
+      .tool-actions { justify-content: stretch; }
+      .tool-actions button { flex: 1; }
+      .actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">↗</div>
+        <div>
+          <h1>WhatsApp Linktool</h1>
+          <p class="sub">Stuur iedere online tool als korte link met één druk op de knop.</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Instellingen</h2><span class="tiny">Wordt automatisch lokaal bewaard</span></div>
+      <div class="grid">
+        <div>
+          <label for="phone">WhatsApp-nummer (optioneel)</label>
+          <input id="phone" inputmode="tel" placeholder="31612345678" />
+          <div class="hint">Zonder +, spaties of streepjes. Leeg = WhatsApp-contactkiezer.</div>
+        </div>
+        <div>
+          <label for="intro">Vaste tekst vóór de link</label>
+          <input id="intro" placeholder="Open deze tool:" />
+        </div>
+        <div class="full">
+          <label for="suffix">Vaste tekst na de link (optioneel)</label>
+          <input id="suffix" placeholder="Veel plezier!" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="saveSettings">Instellingen bewaren</button>
+        <button class="secondary" id="clearSettings">Wis instellingen</button>
+      </div>
+      <div id="settingsStatus" class="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Online tool toevoegen</h2><span class="tiny">Maak je eigen verzendknoppen</span></div>
+      <div class="grid">
+        <div>
+          <label for="name">Naam van de tool</label>
+          <input id="name" placeholder="Bijv. Pool Live beheer" autocomplete="off" />
+        </div>
+        <div>
+          <label for="url">Lange online link</label>
+          <input id="url" type="url" placeholder="https://..." autocomplete="off" />
+        </div>
+        <div class="full">
+          <label for="message">Extra tekst voor deze tool (optioneel)</label>
+          <textarea id="message" placeholder="Bijv. Dit is de link voor vanavond."></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="addTool">Tool opslaan</button>
+        <button class="secondary" id="cancelEdit" hidden>Annuleren</button>
+      </div>
+      <div id="formStatus" class="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Mijn tools</h2><button class="secondary" id="copyAll">Lijst kopiëren</button></div>
+      <div class="notice">Bij verzenden wordt automatisch een TinyURL aangemaakt. Daarna opent WhatsApp met het complete bericht klaar om te versturen.</div>
+      <div id="tools" class="tools" style="margin-top: 14px"></div>
+    </section>
+    <div class="footer">De instellingen en tools blijven op dit apparaat in deze browser staan.</div>
+  </main>
+
+  <script>
+    const KEY = 'whatsapp-linktool-v1';
+    const $ = (id) => document.getElementById(id);
+    let data = load();
+    let editingId = null;
+
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+        return { settings: saved.settings || { phone: '', intro: 'Open deze tool:', suffix: '' }, tools: Array.isArray(saved.tools) ? saved.tools : [] };
+      } catch (_) { return { settings: { phone: '', intro: 'Open deze tool:', suffix: '' }, tools: [] }; }
+    }
+    function persist() { localStorage.setItem(KEY, JSON.stringify(data)); }
+    function setStatus(id, text, error = false) { const el = $(id); el.textContent = text; el.classList.toggle('error', error); }
+    function esc(value) { return String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+    function validUrl(value) { try { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol); } catch (_) { return false; } }
+    function fillSettings() { $('phone').value = data.settings.phone || ''; $('intro').value = data.settings.intro || ''; $('suffix').value = data.settings.suffix || ''; }
+    function resetForm() { editingId = null; $('name').value = ''; $('url').value = ''; $('message').value = ''; $('addTool').textContent = 'Tool opslaan'; $('cancelEdit').hidden = true; }
+
+    function render() {
+      const box = $('tools');
+      if (!data.tools.length) { box.innerHTML = '<div class="empty">Nog geen tools opgeslagen. Voeg hierboven je eerste link toe.</div>'; return; }
+      box.innerHTML = data.tools.map(tool => `
+        <article class="tool">
+          <div><h3>${esc(tool.name)}</h3><div class="tool-url">${esc(tool.url)}</div>${tool.message ? `<div class="tiny" style="margin-top:5px">${esc(tool.message)}</div>` : ''}</div>
+          <div class="tool-actions">
+            <button class="whatsapp" data-send="${esc(tool.id)}">WhatsApp</button>
+            <button class="secondary" data-edit="${esc(tool.id)}">Bewerk</button>
+            <button class="danger" data-delete="${esc(tool.id)}">Verwijder</button>
+          </div>
+        </article>`).join('');
+    }
+
+    async function shorten(url) {
+      const endpoint = 'https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url);
+      const response = await fetch(endpoint, { method: 'GET' });
+      if (!response.ok) throw new Error('TinyURL reageert niet.');
+      const result = (await response.text()).trim();
+      if (!/^https?:\/\//i.test(result)) throw new Error('Geen geldige TinyURL ontvangen.');
+      return result;
+    }
+
+    async function sendTool(id) {
+      const tool = data.tools.find(item => item.id === id); if (!tool) return;
+      setStatus('formStatus', 'TinyURL wordt aangemaakt…');
+      try {
+        const short = await shorten(tool.url);
+        const parts = [];
+        if (data.settings.intro) parts.push(data.settings.intro);
+        if (tool.message) parts.push(tool.message);
+        parts.push(short);
+        if (data.settings.suffix) parts.push(data.settings.suffix);
+        const text = parts.join('\n');
+        const phone = (data.settings.phone || '').replace(/[^0-9]/g, '');
+        const target = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(target, '_blank', 'noopener');
+        setStatus('formStatus', 'WhatsApp is geopend met de korte link.');
+      } catch (error) {
+        setStatus('formStatus', 'TinyURL kon niet worden aangemaakt. Controleer je internetverbinding en probeer opnieuw.', true);
+      }
+    }
+
+    $('saveSettings').addEventListener('click', () => {
+      data.settings = { phone: $('phone').value.trim(), intro: $('intro').value.trim(), suffix: $('suffix').value.trim() };
+      persist(); setStatus('settingsStatus', 'Instellingen bewaard.');
+    });
+    $('clearSettings').addEventListener('click', () => {
+      data.settings = { phone: '', intro: 'Open deze tool:', suffix: '' }; persist(); fillSettings(); setStatus('settingsStatus', 'Instellingen gewist.');
+    });
+    $('addTool').addEventListener('click', () => {
+      const name = $('name').value.trim(), url = $('url').value.trim(), message = $('message').value.trim();
+      if (!name || !validUrl(url)) { setStatus('formStatus', 'Vul een naam en een geldige https://- of http://-link in.', true); return; }
+      if (editingId) {
+        const item = data.tools.find(t => t.id === editingId); Object.assign(item, { name, url, message });
+        setStatus('formStatus', 'Tool bijgewerkt.');
+      } else {
+        data.tools.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), name, url, message });
+        setStatus('formStatus', 'Tool opgeslagen.');
+      }
+      persist(); render(); resetForm();
+    });
+    $('cancelEdit').addEventListener('click', () => { resetForm(); setStatus('formStatus', 'Bewerken geannuleerd.'); });
+    $('tools').addEventListener('click', (event) => {
+      const send = event.target.closest('[data-send]'), edit = event.target.closest('[data-edit]'), del = event.target.closest('[data-delete]');
+      if (send) sendTool(send.dataset.send);
+      if (edit) { const tool = data.tools.find(t => t.id === edit.dataset.edit); if (tool) { editingId = tool.id; $('name').value = tool.name; $('url').value = tool.url; $('message').value = tool.message || ''; $('addTool').textContent = 'Wijziging bewaren'; $('cancelEdit').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); } }
+      if (del) { const tool = data.tools.find(t => t.id === del.dataset.delete); if (tool && confirm(`‘${tool.name}’ verwijderen?`)) { data.tools = data.tools.filter(t => t.id !== tool.id); persist(); render(); } }
+    });
+    $('copyAll').addEventListener('click', async () => {
+      if (!data.tools.length) { setStatus('formStatus', 'Er zijn nog geen tools opgeslagen.', true); return; }
+      const text = data.tools.map(t => `${t.name}: ${t.url}`).join('\n');
+      try { await navigator.clipboard.writeText(text); setStatus('formStatus', 'De lijst is gekopieerd.'); } catch (_) { setStatus('formStatus', 'Kopiëren is niet gelukt.', true); }
+    });
+    fillSettings(); render();
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  </script>
+</body>
+</html>

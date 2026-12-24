@@ -1,0 +1,18 @@
+{
+  "name": "WhatsApp Linktool",
+  "short_name": "Linktool",
+  "description": "Stuur online tools als korte TinyURL-link via WhatsApp.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f7f6",
+  "theme_color": "#075e54",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
