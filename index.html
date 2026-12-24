@@ -225,11 +225,17 @@
     }
 
     async function readShortUrl(endpoint) {
-      const response = await fetch(endpoint, { method: 'GET' });
-      if (!response.ok) throw new Error('Shortener reageert niet.');
-      const result = (await response.text()).trim();
-      if (!/^https?:\/\//i.test(result)) throw new Error('Geen geldige korte link ontvangen.');
-      return result;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 7000);
+      try {
+        const response = await fetch(endpoint, { method: 'GET', signal: controller.signal });
+        if (!response.ok) throw new Error('Shortener reageert niet.');
+        const result = (await response.text()).trim();
+        if (!/^https?:\/\//i.test(result)) throw new Error('Geen geldige korte link ontvangen.');
+        return result;
+      } finally {
+        clearTimeout(timeout);
+      }
     }
 
     async function shorten(url) {
@@ -253,8 +259,15 @@
       const tool = data.tools.find(item => item.id === id); if (!tool) return;
       setStatus('shareStatus', 'Korte link wordt aangemaakt…');
       const popup = window.open('about:blank', '_blank');
+      let short = tool.url;
+      let usedOriginal = false;
       try {
-        const short = await shorten(tool.url);
+        short = await shorten(tool.url);
+      } catch (_) {
+        // Sharing must still work when all shortening services are blocked.
+        usedOriginal = true;
+      }
+      try {
         const parts = [];
         if (data.settings.intro) parts.push(data.settings.intro);
         if (tool.message) parts.push(tool.message);
@@ -265,10 +278,10 @@
         const target = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
         if (popup) popup.location.href = target;
         else window.location.href = target;
-        setStatus('shareStatus', 'WhatsApp is geopend met de korte link.');
+        setStatus('shareStatus', usedOriginal ? 'WhatsApp is geopend met de originele link.' : 'WhatsApp is geopend met de korte link.');
       } catch (error) {
         if (popup) popup.close();
-        setStatus('shareStatus', 'De korte link kon niet worden aangemaakt. Probeer opnieuw.', true);
+        setStatus('shareStatus', 'WhatsApp kon niet worden geopend. Probeer opnieuw.', true);
       }
     }
 
