@@ -198,13 +198,23 @@
         </article>`).join('');
     }
 
-    async function shorten(url) {
-      const endpoint = 'https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url);
+    async function readShortUrl(endpoint) {
       const response = await fetch(endpoint, { method: 'GET' });
-      if (!response.ok) throw new Error('TinyURL reageert niet.');
+      if (!response.ok) throw new Error('Shortener reageert niet.');
       const result = (await response.text()).trim();
-      if (!/^https?:\/\//i.test(result)) throw new Error('Geen geldige TinyURL ontvangen.');
+      if (!/^https?:\/\//i.test(result)) throw new Error('Geen geldige korte link ontvangen.');
       return result;
+    }
+
+    async function shorten(url) {
+      // TinyURL's legacy endpoint is still usable, but browsers block its response
+      // from GitHub Pages because of CORS. Try direct first, then use a read-only
+      // CORS relay for this public URL-shortening request.
+      const endpoint = 'https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url);
+      try { return await readShortUrl(endpoint); } catch (_) {
+        const relay = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(endpoint);
+        return await readShortUrl(relay);
+      }
     }
 
     async function sendTool(id) {
