@@ -86,6 +86,8 @@
     .share-tool:active { transform: scale(.99); }
     .share-tool:focus-visible { outline: 3px solid rgba(18,140,126,.3); outline-offset: 3px; }
     .share-arrow { color: #08783e; font-weight: 800; font-size: 15px; white-space: nowrap; }
+    .share-actions { display: flex; align-items: center; gap: 9px; }
+    .qr-button { color: #315d69; background: #eaf5f7; padding: 9px 11px; font-size: 14px; white-space: nowrap; }
     .tool h3 { margin: 0 0 3px; font-size: 18px; }
     .tool-url { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     .tool-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
@@ -96,6 +98,14 @@
     .tiny { font-size: 12px; color: var(--muted); }
     .notice { background: #effaf4; border: 1px solid #ccebd8; border-radius: 12px; padding: 11px 12px; color: #20573b; font-size: 13px; }
     .footer { color: var(--muted); font-size: 12px; text-align:center; margin-top: 18px; }
+    .qr-modal[hidden] { display: none; }
+    .qr-modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: rgba(5, 48, 47, .72); }
+    .qr-dialog { width: min(100%, 430px); max-height: 92vh; overflow: auto; padding: 20px; border-radius: 22px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); text-align: center; }
+    .qr-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
+    .qr-dialog h2 { margin: 0; }
+    .qr-close { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
+    .qr-image { display: block; width: min(100%, 340px); aspect-ratio: 1; margin: 18px auto 12px; border-radius: 10px; background: #fff; }
+    .qr-url { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; max-height: 58px; overflow: auto; }
     @media (max-width: 650px) {
       .wrap { padding: 16px 11px 32px; }
       header { align-items: center; }
@@ -179,8 +189,23 @@
       <div id="formStatus" class="status" aria-live="polite"></div>
       <div id="manageTools" class="tools" style="margin-top: 14px"></div>
     </section>
-    <div class="footer">De instellingen en apps blijven op dit apparaat in deze browser staan · versie 4</div>
+    <div class="footer">De instellingen en apps blijven op dit apparaat in deze browser staan · versie 8</div>
   </main>
+
+  <div class="qr-modal" id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <div class="qr-dialog">
+      <div class="qr-dialog-head">
+        <h2 id="qrTitle">QR-code</h2>
+        <button class="secondary qr-close" id="closeQr" aria-label="QR-code sluiten">×</button>
+      </div>
+      <img class="qr-image" id="qrImage" alt="QR-code van de app-link" />
+      <div class="qr-url" id="qrUrl"></div>
+      <div class="actions">
+        <button class="primary" id="copyQrUrl">URL kopiëren</button>
+        <button class="secondary" id="closeQrBottom">Sluiten</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const KEY = 'whatsapp-linktool-v1';
@@ -198,6 +223,12 @@
     function setStatus(id, text, error = false) { const el = $(id); el.textContent = text; el.classList.toggle('error', error); }
     function esc(value) { return String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
     function validUrl(value) { try { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol); } catch (_) { return false; } }
+    function isAlreadyShortUrl(value) {
+      try {
+        const host = new URL(value).hostname.toLowerCase();
+        return ['tinyurl.com', 'www.tinyurl.com', 'tiny.one'].includes(host);
+      } catch (_) { return false; }
+    }
     function fillSettings() { $('phone').value = data.settings.phone || ''; $('intro').value = data.settings.intro || ''; $('suffix').value = data.settings.suffix || ''; }
     function resetForm() { editingId = null; $('name').value = ''; $('url').value = ''; $('message').value = ''; $('addTool').textContent = 'Tool opslaan'; $('cancelEdit').hidden = true; }
 
@@ -212,7 +243,7 @@
       shareBox.innerHTML = data.tools.map(tool => `
         <article class="tool share-tool" data-send="${esc(tool.id)}" tabindex="0" role="button" aria-label="Deel ${esc(tool.name)} via WhatsApp">
           <div><h3>${esc(tool.name)}</h3>${tool.message ? `<div class="tiny" style="margin-top:5px">${esc(tool.message)}</div>` : ''}</div>
-          <div class="share-arrow">WhatsApp&nbsp; ↗</div>
+          <div class="share-actions"><button class="qr-button" data-qr="${esc(tool.id)}" aria-label="Toon QR-code van ${esc(tool.name)}">▦ QR</button><span class="share-arrow">WhatsApp&nbsp; ↗</span></div>
         </article>`).join('');
       manageBox.innerHTML = data.tools.map(tool => `
         <article class="tool">
@@ -260,11 +291,13 @@
       setStatus('shareStatus', 'Korte link wordt aangemaakt…');
       let short = tool.url;
       let usedOriginal = false;
-      try {
-        short = await shorten(tool.url);
-      } catch (_) {
-        // Sharing must still work when all shortening services are blocked.
-        usedOriginal = true;
+      if (!isAlreadyShortUrl(tool.url)) {
+        try {
+          short = await shorten(tool.url);
+        } catch (_) {
+          // Sharing must still work when all shortening services are blocked.
+          usedOriginal = true;
+        }
       }
       try {
         const parts = [];
@@ -283,6 +316,16 @@
         setStatus('shareStatus', 'WhatsApp kon niet worden geopend. Probeer opnieuw.', true);
       }
     }
+
+    function showQr(id) {
+      const tool = data.tools.find(item => item.id === id); if (!tool) return;
+      $('qrTitle').textContent = 'QR-code · ' + tool.name;
+      $('qrUrl').textContent = tool.url;
+      $('qrImage').alt = 'QR-code van ' + tool.name;
+      $('qrImage').src = 'https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=' + encodeURIComponent(tool.url);
+      $('qrModal').hidden = false;
+    }
+    function hideQr() { $('qrModal').hidden = true; $('qrImage').removeAttribute('src'); }
 
     $('saveSettings').addEventListener('click', () => {
       data.settings = { phone: $('phone').value.trim(), intro: $('intro').value.trim(), suffix: $('suffix').value.trim() };
@@ -315,13 +358,23 @@
     });
     $('cancelEdit').addEventListener('click', () => { resetForm(); setStatus('formStatus', 'Bewerken geannuleerd.'); });
     $('tools').addEventListener('click', (event) => {
+      const qr = event.target.closest('[data-qr]');
+      if (qr) { showQr(qr.dataset.qr); return; }
       const send = event.target.closest('[data-send]');
       if (send) sendTool(send.dataset.send);
     });
     $('tools').addEventListener('keydown', (event) => {
+      if (event.target.closest('[data-qr]')) return;
       const send = event.target.closest('[data-send]');
       if (send && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); sendTool(send.dataset.send); }
     });
+    $('closeQr').addEventListener('click', hideQr);
+    $('closeQrBottom').addEventListener('click', hideQr);
+    $('qrModal').addEventListener('click', event => { if (event.target === $('qrModal')) hideQr(); });
+    $('copyQrUrl').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('qrUrl').textContent); $('copyQrUrl').textContent = 'Gekopieerd'; setTimeout(() => $('copyQrUrl').textContent = 'URL kopiëren', 1400); } catch (_) {}
+    });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('qrModal').hidden) hideQr(); });
     $('manageTools').addEventListener('click', (event) => {
       const edit = event.target.closest('[data-edit]'), del = event.target.closest('[data-delete]');
       if (edit) {
