@@ -1,4 +1,4 @@
-const CACHE = 'whatsapp-linktool-v2';
+const CACHE = 'whatsapp-linktool-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {

@@ -48,6 +48,8 @@
       background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 20px;
       padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow);
     }
+    .settings-panel[hidden] { display: none; }
+    .settings-toggle { white-space: nowrap; padding: 10px 13px; }
     .panel-head { display:flex; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 14px; }
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
     .full { grid-column: 1 / -1; }
@@ -75,6 +77,15 @@
       display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
       background: linear-gradient(135deg, #fff 0%, #fbfefd 100%);
     }
+    .share-tool {
+      min-height: 78px; grid-template-columns: 1fr auto; cursor: pointer;
+      border-color: #bde8cf; box-shadow: 0 7px 18px rgba(37, 211, 102, .08);
+      transition: transform .12s, box-shadow .12s, border-color .12s;
+    }
+    .share-tool:hover { border-color: var(--lime); box-shadow: 0 9px 22px rgba(37, 211, 102, .14); }
+    .share-tool:active { transform: scale(.99); }
+    .share-tool:focus-visible { outline: 3px solid rgba(18,140,126,.3); outline-offset: 3px; }
+    .share-arrow { color: #08783e; font-weight: 800; font-size: 15px; white-space: nowrap; }
     .tool h3 { margin: 0 0 3px; font-size: 18px; }
     .tool-url { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     .tool-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
@@ -91,10 +102,13 @@
       .logo { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; }
       .grid { grid-template-columns: 1fr; }
       .full { grid-column: auto; }
-      .tool { grid-template-columns: 1fr; }
+      .tool { grid-template-columns: 1fr auto; }
       .tool-actions { justify-content: stretch; }
       .tool-actions button { flex: 1; }
       .actions button { flex: 1; }
+      .brand h1 { font-size: 23px; }
+      .brand .sub { display: none; }
+      .settings-toggle { padding: 9px 10px; font-size: 13px; }
     }
   </style>
 </head>
@@ -108,10 +122,19 @@
           <p class="sub">Stuur iedere online tool als korte link met één druk op de knop.</p>
         </div>
       </div>
+      <button class="secondary settings-toggle" id="settingsToggle">⚙ Instellingen</button>
     </header>
 
     <section class="panel">
-      <div class="panel-head"><h2>Instellingen</h2><span class="tiny">Wordt automatisch lokaal bewaard</span></div>
+      <div class="panel-head"><h2>Deel apps via WhatsApp</h2><span class="tiny">Tik op een app</span></div>
+      <div class="notice">Tik op een app. Er wordt automatisch een korte link gemaakt en WhatsApp opent meteen met het bericht klaar om te versturen.</div>
+      <div id="shareStatus" class="status" aria-live="polite" style="margin-top: 10px"></div>
+      <div id="tools" class="tools" style="margin-top: 14px"></div>
+    </section>
+
+    <section class="panel settings-panel" id="settingsPanel" hidden>
+      <div class="panel-head"><h2>Instellingen</h2><button class="secondary" id="closeSettings">Sluiten</button></div>
+      <p class="tiny" style="margin-bottom: 14px">Deze instellingen zijn alleen zichtbaar wanneer je ze opent.</p>
       <div class="grid">
         <div>
           <label for="phone">WhatsApp-nummer (optioneel)</label>
@@ -132,13 +155,12 @@
         <button class="secondary" id="clearSettings">Wis instellingen</button>
       </div>
       <div id="settingsStatus" class="status" aria-live="polite"></div>
-    </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Online tool toevoegen</h2><span class="tiny">Maak je eigen verzendknoppen</span></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:22px 0" />
+      <div class="panel-head"><h2>Apps beheren</h2><button class="secondary" id="copyAll">Lijst kopiëren</button></div>
       <div class="grid">
         <div>
-          <label for="name">Naam van de tool</label>
+          <label for="name">Naam van de app</label>
           <input id="name" placeholder="Bijv. Pool Live beheer" autocomplete="off" />
         </div>
         <div>
@@ -146,21 +168,16 @@
           <input id="url" type="url" placeholder="https://..." autocomplete="off" />
         </div>
         <div class="full">
-          <label for="message">Extra tekst voor deze tool (optioneel)</label>
+          <label for="message">Extra tekst voor deze app (optioneel)</label>
           <textarea id="message" placeholder="Bijv. Dit is de link voor vanavond."></textarea>
         </div>
       </div>
       <div class="actions">
-        <button class="primary" id="addTool">Tool opslaan</button>
+        <button class="primary" id="addTool">App opslaan</button>
         <button class="secondary" id="cancelEdit" hidden>Annuleren</button>
       </div>
       <div id="formStatus" class="status" aria-live="polite"></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head"><h2>Mijn tools</h2><button class="secondary" id="copyAll">Lijst kopiëren</button></div>
-      <div class="notice">Bij verzenden wordt automatisch een TinyURL aangemaakt. Daarna opent WhatsApp met het complete bericht klaar om te versturen.</div>
-      <div id="tools" class="tools" style="margin-top: 14px"></div>
+      <div id="manageTools" class="tools" style="margin-top: 14px"></div>
     </section>
     <div class="footer">De instellingen en tools blijven op dit apparaat in deze browser staan.</div>
   </main>
@@ -185,13 +202,22 @@
     function resetForm() { editingId = null; $('name').value = ''; $('url').value = ''; $('message').value = ''; $('addTool').textContent = 'Tool opslaan'; $('cancelEdit').hidden = true; }
 
     function render() {
-      const box = $('tools');
-      if (!data.tools.length) { box.innerHTML = '<div class="empty">Nog geen tools opgeslagen. Voeg hierboven je eerste link toe.</div>'; return; }
-      box.innerHTML = data.tools.map(tool => `
+      const shareBox = $('tools');
+      const manageBox = $('manageTools');
+      if (!data.tools.length) {
+        shareBox.innerHTML = '<div class="empty">Nog geen apps opgeslagen. Open Instellingen om een app toe te voegen.</div>';
+        manageBox.innerHTML = '<div class="empty">Nog geen apps om te beheren.</div>';
+        return;
+      }
+      shareBox.innerHTML = data.tools.map(tool => `
+        <article class="tool share-tool" data-send="${esc(tool.id)}" tabindex="0" role="button" aria-label="Deel ${esc(tool.name)} via WhatsApp">
+          <div><h3>${esc(tool.name)}</h3>${tool.message ? `<div class="tiny" style="margin-top:5px">${esc(tool.message)}</div>` : ''}</div>
+          <div class="share-arrow">WhatsApp&nbsp; ↗</div>
+        </article>`).join('');
+      manageBox.innerHTML = data.tools.map(tool => `
         <article class="tool">
-          <div><h3>${esc(tool.name)}</h3><div class="tool-url">${esc(tool.url)}</div>${tool.message ? `<div class="tiny" style="margin-top:5px">${esc(tool.message)}</div>` : ''}</div>
+          <div><h3>${esc(tool.name)}</h3><div class="tool-url">${esc(tool.url)}</div></div>
           <div class="tool-actions">
-            <button class="whatsapp" data-send="${esc(tool.id)}">WhatsApp</button>
             <button class="secondary" data-edit="${esc(tool.id)}">Bewerk</button>
             <button class="danger" data-delete="${esc(tool.id)}">Verwijder</button>
           </div>
@@ -219,7 +245,8 @@
 
     async function sendTool(id) {
       const tool = data.tools.find(item => item.id === id); if (!tool) return;
-      setStatus('formStatus', 'TinyURL wordt aangemaakt…');
+      setStatus('shareStatus', 'Korte link wordt aangemaakt…');
+      const popup = window.open('about:blank', '_blank');
       try {
         const short = await shorten(tool.url);
         const parts = [];
@@ -230,10 +257,12 @@
         const text = parts.join('\n');
         const phone = (data.settings.phone || '').replace(/[^0-9]/g, '');
         const target = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
-        window.open(target, '_blank', 'noopener');
-        setStatus('formStatus', 'WhatsApp is geopend met de korte link.');
+        if (popup) popup.location.href = target;
+        else window.location.href = target;
+        setStatus('shareStatus', 'WhatsApp is geopend met de korte link.');
       } catch (error) {
-        setStatus('formStatus', 'TinyURL kon niet worden aangemaakt. Controleer je internetverbinding en probeer opnieuw.', true);
+        if (popup) popup.close();
+        setStatus('shareStatus', 'De korte link kon niet worden aangemaakt. Probeer opnieuw.', true);
       }
     }
 
@@ -243,6 +272,16 @@
     });
     $('clearSettings').addEventListener('click', () => {
       data.settings = { phone: '', intro: 'Open deze tool:', suffix: '' }; persist(); fillSettings(); setStatus('settingsStatus', 'Instellingen gewist.');
+    });
+    $('settingsToggle').addEventListener('click', () => {
+      $('settingsPanel').hidden = false;
+      $('settingsToggle').hidden = true;
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    });
+    $('closeSettings').addEventListener('click', () => {
+      $('settingsPanel').hidden = true;
+      $('settingsToggle').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     $('addTool').addEventListener('click', () => {
       const name = $('name').value.trim(), url = $('url').value.trim(), message = $('message').value.trim();
@@ -258,10 +297,23 @@
     });
     $('cancelEdit').addEventListener('click', () => { resetForm(); setStatus('formStatus', 'Bewerken geannuleerd.'); });
     $('tools').addEventListener('click', (event) => {
-      const send = event.target.closest('[data-send]'), edit = event.target.closest('[data-edit]'), del = event.target.closest('[data-delete]');
+      const send = event.target.closest('[data-send]');
       if (send) sendTool(send.dataset.send);
-      if (edit) { const tool = data.tools.find(t => t.id === edit.dataset.edit); if (tool) { editingId = tool.id; $('name').value = tool.name; $('url').value = tool.url; $('message').value = tool.message || ''; $('addTool').textContent = 'Wijziging bewaren'; $('cancelEdit').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); } }
-      if (del) { const tool = data.tools.find(t => t.id === del.dataset.delete); if (tool && confirm(`‘${tool.name}’ verwijderen?`)) { data.tools = data.tools.filter(t => t.id !== tool.id); persist(); render(); } }
+    });
+    $('tools').addEventListener('keydown', (event) => {
+      const send = event.target.closest('[data-send]');
+      if (send && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); sendTool(send.dataset.send); }
+    });
+    $('manageTools').addEventListener('click', (event) => {
+      const edit = event.target.closest('[data-edit]'), del = event.target.closest('[data-delete]');
+      if (edit) {
+        const tool = data.tools.find(t => t.id === edit.dataset.edit);
+        if (tool) { editingId = tool.id; $('name').value = tool.name; $('url').value = tool.url; $('message').value = tool.message || ''; $('addTool').textContent = 'Wijziging bewaren'; $('cancelEdit').hidden = false; }
+      }
+      if (del) {
+        const tool = data.tools.find(t => t.id === del.dataset.delete);
+        if (tool && confirm(`‘${tool.name}’ verwijderen?`)) { data.tools = data.tools.filter(t => t.id !== tool.id); persist(); render(); }
+      }
     });
     $('copyAll').addEventListener('click', async () => {
       if (!data.tools.length) { setStatus('formStatus', 'Er zijn nog geen tools opgeslagen.', true); return; }
