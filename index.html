@@ -179,7 +179,7 @@
       <div id="formStatus" class="status" aria-live="polite"></div>
       <div id="manageTools" class="tools" style="margin-top: 14px"></div>
     </section>
-    <div class="footer">De instellingen en tools blijven op dit apparaat in deze browser staan.</div>
+    <div class="footer">De instellingen en apps blijven op dit apparaat in deze browser staan · versie 4</div>
   </main>
 
   <script>
@@ -235,11 +235,17 @@
     async function shorten(url) {
       // TinyURL's legacy endpoint is still usable, but browsers block its response
       // from GitHub Pages because of CORS. Try direct first, then use a read-only
-      // CORS relay for this public URL-shortening request.
+      // CORS relay. If that relay is unavailable, use is.gd so the one-tap share
+      // action still works from a static GitHub Pages app.
       const endpoint = 'https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url);
       try { return await readShortUrl(endpoint); } catch (_) {
-        const relay = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(endpoint);
-        return await readShortUrl(relay);
+        try {
+          const relay = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(endpoint);
+          return await readShortUrl(relay);
+        } catch (_) {
+          const fallback = 'https://is.gd/create.php?format=simple&url=' + encodeURIComponent(url);
+          return await readShortUrl(fallback);
+        }
       }
     }
 
