@@ -258,7 +258,6 @@
     async function sendTool(id) {
       const tool = data.tools.find(item => item.id === id); if (!tool) return;
       setStatus('shareStatus', 'Korte link wordt aangemaakt…');
-      const popup = window.open('about:blank', '_blank');
       let short = tool.url;
       let usedOriginal = false;
       try {
@@ -276,11 +275,11 @@
         const text = parts.join('\n');
         const phone = (data.settings.phone || '').replace(/[^0-9]/g, '');
         const target = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
-        if (popup) popup.location.href = target;
-        else window.location.href = target;
+        // Navigate the current app window. Opening about:blank first leaves an
+        // empty tab on Android when the shortening request is blocked or slow.
+        window.location.assign(target);
         setStatus('shareStatus', usedOriginal ? 'WhatsApp is geopend met de originele link.' : 'WhatsApp is geopend met de korte link.');
       } catch (error) {
-        if (popup) popup.close();
         setStatus('shareStatus', 'WhatsApp kon niet worden geopend. Probeer opnieuw.', true);
       }
     }
